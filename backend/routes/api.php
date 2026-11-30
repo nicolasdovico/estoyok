@@ -195,13 +195,14 @@ Route::match(['get', 'post'], '/maintenance/reset-user-state', function (Request
     $deletedContacts = $user->emergencyContacts()->delete();
 
     // 1b. Borrar o desvincular núcleos / círculos donde participa
-    foreach ($user->circles as $circle) {
-        if ($circle->owner_id === $user->id) {
-            $circle->delete();
-        } else {
-            $circle->members()->detach($user->id);
+    if (method_exists($user, 'ownedCircles')) {
+        foreach ($user->ownedCircles as $c) {
+            $c->geofences()->delete();
+            $c->members()->detach();
+            $c->delete();
         }
     }
+    $user->circles()->detach();
 
     // 2. Borrar alertas activas
     $deletedAlerts = \App\Models\EmergencyAlert::where('user_id', $user->id)->delete();
