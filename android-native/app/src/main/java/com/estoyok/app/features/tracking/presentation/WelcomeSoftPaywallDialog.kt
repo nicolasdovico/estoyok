@@ -185,112 +185,7 @@ fun WelcomeSoftPaywallDialog(
                         lineHeight = 16.sp
                     )
 
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    // Beneficios clave en tarjeta compacta
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(containerColor = DarkSurfaceVariant),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
-                            verticalArrangement = Arrangement.spacedBy(5.dp)
-                        ) {
-                            BenefitRowItem(
-                                iconText = "🚨",
-                                title = "SOS por WhatsApp",
-                                description = "Audio de 15s y ubicación GPS en tiempo real."
-                            )
-                            BenefitRowItem(
-                                iconText = "⚠️",
-                                title = "Aviso de Bienestar",
-                                description = "Alerta con mapa si no confirmás tu reporte."
-                            )
-                            BenefitRowItem(
-                                iconText = "💥",
-                                title = "Detección de Choque",
-                                description = "Alerta automática por impactos de Fuerza G."
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    // Línea de Tiempo Visual: "Prueba sin Riesgo de Google Play" compacta
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(containerColor = DarkBackground),
-                        shape = RoundedCornerShape(10.dp),
-                        border = BorderStroke(1.dp, PrimaryEmerald.copy(alpha = 0.25f))
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Text(
-                                text = "TU PRUEBA SIN RIESGO EN 3 PASOS:",
-                                fontSize = 9.5.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = PrimaryEmerald
-                            )
-
-                            TrialTimelineRow(
-                                stepEmoji = "🟢",
-                                dayText = "Hoy:",
-                                descText = "Acceso total Premium por $0.00."
-                            )
-                            TrialTimelineRow(
-                                stepEmoji = "🔔",
-                                dayText = "Día 5:",
-                                descText = "Notificación de aviso antes de que termine."
-                            )
-                            TrialTimelineRow(
-                                stepEmoji = "🛡️",
-                                dayText = "Día 7:",
-                                descText = "Comienza tu plan o cancelás antes en Play Store en 1 toque."
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    // Selector de Plan: Mensual vs Anual
-                    Text(
-                        text = "Elegí tu modalidad post-prueba:",
-                        fontSize = 10.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = TextMuted,
-                        modifier = Modifier.align(Alignment.Start)
-                    )
-
-                    Spacer(modifier = Modifier.height(4.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        PlanSelectCard(
-                            title = "Anual (Ahorra 40%)",
-                            price = "$2.99 / mes",
-                            subtitle = "7 días gratis, luego $35.99/año",
-                            isSelected = selectedPlan == "annual",
-                            badge = "MEJOR VALOR 🔥",
-                            onClick = { selectedPlan = "annual" },
-                            modifier = Modifier.weight(1f)
-                        )
-                        PlanSelectCard(
-                            title = "Mensual",
-                            price = "$4.99 / mes",
-                            subtitle = "7 días gratis, luego mensual",
-                            isSelected = selectedPlan == "monthly",
-                            badge = null,
-                            onClick = { selectedPlan = "monthly" },
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(16.dp))
 
                     // Botón Principal: Entendido y Empezar a Proteger
                     Button(
@@ -299,59 +194,26 @@ fun WelcomeSoftPaywallDialog(
                         },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 52.dp),
-                        contentPadding = PaddingValues(vertical = 6.dp, horizontal = 12.dp),
-                        shape = RoundedCornerShape(12.dp),
+                            .heightIn(min = 50.dp),
+                        contentPadding = PaddingValues(vertical = 10.dp, horizontal = 16.dp),
+                        shape = RoundedCornerShape(14.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = PrimaryEmerald,
                             contentColor = TextOnPrimary
-                        )
+                        ),
+                        elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp)
                     ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
                         ) {
                             Text(
-                                text = "¡Empezar mi Prueba de 7 Días! 🛡️",
-                                fontSize = 13.5.sp,
+                                text = "¡Empezar a cuidar a mi familia! 🛡️",
+                                fontSize = 14.5.sp,
                                 fontWeight = FontWeight.ExtraBold,
-                                color = TextOnPrimary,
-                                lineHeight = 16.sp
-                            )
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = "Sin tarjeta de crédito • 100% Bonificado",
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = TextOnPrimary.copy(alpha = 0.9f),
-                                lineHeight = 12.sp
+                                color = TextOnPrimary
                             )
                         }
-                    }
-
-                    Spacer(modifier = Modifier.height(4.dp))
-
-                    // Opción Secundaria para suscribirse de forma opcional por adelantado
-                    TextButton(
-                        onClick = {
-                            val activity = context as? Activity
-                            if (activity != null && viewModel.isGooglePlayBillingReady) {
-                                viewModel.launchGooglePlaySubscription(activity, selectedPlan, hasUsedTrial) { msg ->
-                                    Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
-                                }
-                                onDismiss()
-                            } else {
-                                onDismiss()
-                            }
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            text = "Asegurar mi suscripción en Google Play 👑",
-                            fontSize = 11.5.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = GoldPrimary
-                        )
                     }
                 }
             }

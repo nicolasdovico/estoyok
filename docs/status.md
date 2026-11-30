@@ -7,8 +7,9 @@
   - **Reverse Trial Automático en Backend:** Al registrar el primer contacto de emergencia (`EmergencyContactController@store`), el backend auto-asigna `is_premium = true`, `trial_ends_at = now() + 7 days`, `subscription_provider = 'free_reverse_trial'` y `subscription_status = 'trialing'`, eliminando la barrera inicial de tarjeta de crédito.
   - **Expiración y Nudges Progresivos:** Actualizado `ExpireTrials.php` para expirar pruebas `free_reverse_trial` a los 7 días y reforzado `SendActivationNudges.php` con el Nudge 3b avisando a las 48 hs antes del vencimiento con el nombre del contacto para asegurar la suscripción en Google Play.
   - **App Android (Jetpack Compose):**
-    - Rediseñado `WelcomeSoftPaywallDialog.kt` como diálogo de bienvenida celebratorio (*"¡Tu Escudo Premium de 7 Días ya está activo! Sin tarjeta de crédito"*), con botón directo de inicio y opción secundaria para suscribirse por adelantado.
+    - Rediseñado `WelcomeSoftPaywallDialog.kt` como diálogo de bienvenida celebratorio y compacto (*"¡Tu Escudo Premium de 7 Días ya está activo! Sin tarjeta de crédito"*), eliminando sobrecarga cognitiva, viñetas largas y selectores de precios en dólares para maximizar la conversión inicial.
     - Agregado en `PanelScreen.kt` el chip interactivo de estímulo para sumar un segundo contacto de respaldo (*"¿Y si tu contacto no puede atender? Sumá un respaldo"*).
+    - Planificación de la activación progresiva de funcionalidades de protección (Drip Strategy día por día) documentada para v1.1.6 en `docs/plan_activacion_drip_y_conversion_v1.1.6.md`.
     - Incrementado a `versionCode = 24`, `versionName = "1.1.5"`.
   - **Garantía de No Regresión:** 204 tests de backend pasando al 100% (680 aserciones) y compilación Kotlin de Android exitosa (`BUILD SUCCESSFUL`).
 - [x] **Auditoría Meta Ads y Explosión en Contactos de Seguridad (30/11/2026):**
