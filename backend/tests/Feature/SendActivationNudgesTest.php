@@ -174,4 +174,97 @@ class SendActivationNudgesTest extends TestCase
 
         $this->assertTrue(Cache::has("activation_nudge_24h_user_{$user->id}"));
     }
+
+    public function test_it_sends_trial_expiring_nudge_to_user_on_reverse_trial()
+    {
+        $user = User::factory()->create([
+            'name' => 'Maria Lopez',
+            'created_at' => now()->subDays(5),
+            'last_check_in_at' => now()->subHours(2),
+            'is_premium' => true,
+            'has_used_trial' => true,
+            'subscription_status' => 'trialing',
+            'subscription_provider' => 'free_reverse_trial',
+            'trial_ends_at' => now()->addHours(36), // le quedan 36 hs (< 48 hs)
+            'expo_push_token' => 'ExponentPushToken[mock_token_maria]',
+            'quiet_hours_enabled' => false,
+        ]);
+
+        EmergencyContact::factory()->create([
+            'user_id' => $user->id,
+            'name' => 'Lucas (Hijo)',
+        ]);
+
+        $pushServiceMock = Mockery::mock(PushNotificationService::class);
+        $pushServiceMock->shouldReceive('sendPush')
+            ->once()
+            ->with(
+                'ExponentPushToken[mock_token_maria]',
+                '🛡️ Tu prueba de regalo termina pronto',
+                Mockery::pattern('/Lucas \(Hijo\)/'),
+                Mockery::subset(['type' => 'activation_trial_expiring'])
+            )
+            ->andReturn(true);
+
+        $this->app->instance(PushNotificationService::class, $pushServiceMock);
+
+        $this->artisan('users:send-activation-nudges')
+            ->expectsOutputToContain('Nudge de vencimiento de Reverse Trial enviado a: ' . $user->email)
+            ->assertExitCode(0);
+
+        $this->assertTrue(Cache::has("activation_nudge_trial_expiring_user_{$user->id}"));
+    }
+
+    public function test_creating_emergency_contact_activates_reverse_trial_for_first_time_user()
+    {
+        $user = User::factory()->create([
+            'is_premium' => false,
+            'has_used_trial' => false,
+            'trial_ends_at' => null,
+            'subscription_status' => 'inactive',
+        ]);
+
+        $response = $this->actingAs($user, 'sanctum')->postJson('/api/emergency-contacts', [
+            'name' => 'Mama',
+            'phone' => '+541122334455',
+            'relationship' => 'Madre',
+            'is_active' => true,
+        ]);
+
+        $response->assertStatus(201);
+
+        $user->refresh();
+        $this->assertTrue($user->is_premium);
+        $this->assertTrue($user->has_used_trial);
+        $this->assertEquals('trialing', $user->subscription_status);
+        $this->assertEquals('free_reverse_trial', $user->subscription_provider);
+        $this->assertNotNull($user->trial_ends_at);
+        $this->assertTrue($user->trial_ends_at->isFuture());
+    }
+
+    public function test_creating_additional_emergency_contact_does_not_override_existing_subscription()
+    {
+        $user = User::factory()->create([
+            'is_premium' => true,
+            'has_used_trial' => true,
+            'trial_ends_at' => now()->addDays(5),
+            'subscription_status' => 'trialing',
+            'subscription_provider' => 'free_reverse_trial',
+        ]);
+
+        $originalTrialEndsAt = $user->trial_ends_at;
+
+        $response = $this->actingAs($user, 'sanctum')->postJson('/api/emergency-contacts', [
+            'name' => 'Papa',
+            'phone' => '+541199887766',
+            'relationship' => 'Padre',
+            'is_active' => true,
+        ]);
+
+        $response->assertStatus(201);
+
+        $user->refresh();
+        $this->assertEquals($originalTrialEndsAt->toDateTimeString(), $user->trial_ends_at->toDateTimeString());
+        $this->assertEquals('free_reverse_trial', $user->subscription_provider);
+    }
 }

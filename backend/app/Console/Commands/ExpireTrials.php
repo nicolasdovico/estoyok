@@ -38,7 +38,7 @@ class ExpireTrials extends Command
             ->whereNotNull('trial_ends_at')
             ->where(function ($query) {
                 $query->where(function ($q) {
-                    $q->where('subscription_provider', 'trial')
+                    $q->whereIn('subscription_provider', ['trial', 'free_reverse_trial'])
                       ->where('trial_ends_at', '<=', now());
                 })->orWhere(function ($q) {
                     $q->where('subscription_provider', 'google_play')

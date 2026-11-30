@@ -107,6 +107,26 @@ class SendActivationNudges extends Command
                     continue;
                 }
 
+                // Nudge 3b (Reverse Trial): Si está en prueba gratuita y faltan 48 hs o menos para el vencimiento (o han pasado 120 horas)
+                if ($user->subscription_status === 'trialing' && $user->trial_ends_at && $user->trial_ends_at->isFuture()) {
+                    $hoursRemaining = now()->diffInHours($user->trial_ends_at, false);
+                    if ($hoursRemaining <= 48 && $hoursRemaining > 0) {
+                        $cacheKey = "activation_nudge_trial_expiring_user_{$user->id}";
+                        if (!Cache::has($cacheKey)) {
+                            $contactName = $user->emergencyContacts->first()?->name ?: 'tu familiar';
+                            $title = "🛡️ Tu prueba de regalo termina pronto";
+                            $body = "Te quedan menos de 48 hs de Estoy Ok Premium. Asegurá tu plan para seguir cuidando a {$contactName} sin interrupciones.";
+                            $data = ['type' => 'activation_trial_expiring', 'screen' => 'Premium'];
+
+                            if ($pushService->sendPush($user->expo_push_token, $title, $body, $data)) {
+                                Cache::put($cacheKey, true, now()->addDays(14));
+                                $sentCount++;
+                                $this->info("Nudge de vencimiento de Reverse Trial enviado a: {$user->email}");
+                            }
+                        }
+                    }
+                }
+
                 // Nudge 4: A las 72 horas si lleva más de 48 horas sin reportar bienestar
                 if ($hoursSinceCreation >= 72 && (is_null($user->last_check_in_at) || $user->last_check_in_at->diffInHours($now) >= 48)) {
                     $cacheKey = "activation_nudge_72h_user_{$user->id}";

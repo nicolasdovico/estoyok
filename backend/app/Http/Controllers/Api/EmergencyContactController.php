@@ -76,6 +76,18 @@ class EmergencyContactController extends Controller
 
         $contact = Auth::user()->emergencyContacts()->create($validated);
 
+        // Auto-activación de Reverse Trial (7 Días Premium Gratis sin tarjeta) al registrar el primer contacto
+        $user = Auth::user();
+        if (!$user->has_used_trial && is_null($user->trial_ends_at) && !$user->is_premium) {
+            $user->update([
+                'is_premium' => true,
+                'trial_ends_at' => now()->addDays(7),
+                'has_used_trial' => true,
+                'subscription_provider' => 'free_reverse_trial',
+                'subscription_status' => 'trialing',
+            ]);
+        }
+
         return response()->json($contact, 201);
     }
 
