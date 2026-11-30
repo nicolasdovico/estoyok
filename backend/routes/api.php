@@ -184,52 +184,59 @@ Route::post('/maintenance/reset-password', function (Request $request) {
 });
 
 Route::match(['get', 'post'], '/maintenance/reset-user-state', function (Request $request) {
-    $email = $request->input('email', 'tamarakshop@gmail.com');
-    $user = \App\Models\User::where('email', $email)->first();
+    try {
+        $email = $request->input('email', 'tamarakshop@gmail.com');
+        $user = \App\Models\User::where('email', $email)->first();
 
-    if (!$user) {
-        return response()->json(['error' => "User {$email} not found."], 404);
-    }
+        if (!$user) {
+            return response()->json(['error' => "User {$email} not found."], 404);
+        }
 
-    // 1. Borrar contactos de emergencia del usuario
-    $deletedContacts = $user->emergencyContacts()->delete();
+        // 1. Borrar contactos de emergencia del usuario
+        $deletedContacts = $user->emergencyContacts()->delete();
 
-    // 1b. Borrar o desvincular núcleos / círculos donde participa
-    if (method_exists($user, 'ownedCircles')) {
-        foreach ($user->ownedCircles as $c) {
-            $c->geofences()->delete();
-            $c->members()->detach();
+        // 1b. Borrar núcleos / círculos donde es dueño o participa
+        $ownedCircles = \App\Models\Circle::where('owner_id', $user->id)->get();
+        foreach ($ownedCircles as $c) {
+            \Illuminate\Support\Facades\DB::table('geofences')->where('circle_id', $c->id)->delete();
+            \Illuminate\Support\Facades\DB::table('circle_user')->where('circle_id', $c->id)->delete();
             $c->delete();
         }
+        \Illuminate\Support\Facades\DB::table('circle_user')->where('user_id', $user->id)->delete();
+
+        // 2. Borrar alertas activas
+        $deletedAlerts = \App\Models\EmergencyAlert::where('user_id', $user->id)->delete();
+
+        // 3. Resetear flags de suscripcion, disclaimer y check-in
+        $user->update([
+            'is_premium' => false,
+            'subscription_status' => 'inactive',
+            'subscription_provider' => null,
+            'subscription_id' => null,
+            'trial_ends_at' => null,
+            'has_used_trial' => false,
+            'last_check_in_at' => null,
+            'disclaimer_accepted_at' => null,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => "Estado de {$email} reseteado como usuario nuevo sin contactos ni núcleos.",
+            'user_id' => $user->id,
+            'email' => $user->email,
+            'deleted_contacts' => $deletedContacts,
+            'deleted_alerts' => $deletedAlerts,
+            'is_premium' => $user->is_premium,
+            'has_used_trial' => $user->has_used_trial,
+            'last_check_in_at' => $user->last_check_in_at,
+        ]);
+    } catch (\Throwable $e) {
+        return response()->json([
+            'error' => $e->getMessage(),
+            'file' => $e->getFile(),
+            'line' => $e->getLine(),
+        ], 500);
     }
-    $user->circles()->detach();
-
-    // 2. Borrar alertas activas
-    $deletedAlerts = \App\Models\EmergencyAlert::where('user_id', $user->id)->delete();
-
-    // 3. Resetear flags de suscripcion, disclaimer y check-in
-    $user->update([
-        'is_premium' => false,
-        'subscription_status' => 'inactive',
-        'subscription_provider' => null,
-        'subscription_id' => null,
-        'trial_ends_at' => null,
-        'has_used_trial' => false,
-        'last_check_in_at' => null,
-        'disclaimer_accepted_at' => null, // Resetear para que se considere usuario 100% nuevo
-    ]);
-
-    return response()->json([
-        'success' => true,
-        'message' => "Estado de {$email} reseteado como usuario nuevo sin contactos.",
-        'user_id' => $user->id,
-        'email' => $user->email,
-        'deleted_contacts' => $deletedContacts,
-        'deleted_alerts' => $deletedAlerts,
-        'is_premium' => $user->is_premium,
-        'has_used_trial' => $user->has_used_trial,
-        'last_check_in_at' => $user->last_check_in_at,
-    ]);
 });
 
 Route::post('/maintenance/purge-noise-drives', function () {
