@@ -114,51 +114,51 @@ fun WelcomeSoftPaywallDialog(
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(14.dp))
 
                     Text(
                         text = if (!contactName.isNullOrBlank()) "¡$contactName ya está en tu red!" else "¡Te damos la bienvenida a Estoy Ok!",
-                        fontSize = 18.sp,
+                        fontSize = 19.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = TextPrimary,
                         textAlign = TextAlign.Center
                     )
 
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(14.dp))
 
                     if (!contactName.isNullOrBlank()) {
                         Surface(
                             color = PrimaryEmerald.copy(alpha = 0.12f),
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(12.dp),
                             border = BorderStroke(1.dp, PrimaryEmerald.copy(alpha = 0.35f)),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text("💬 ", fontSize = 16.sp)
+                                Text("📲 ", fontSize = 16.sp)
                                 Text(
-                                    text = "Le acabamos de enviar un WhatsApp oficial a $contactName avisándole que lo agregaste como tu contacto de seguridad.",
+                                    text = "Le avisamos por WhatsApp a $contactName que ahora cuenta con tus alertas si necesitás asistencia.",
                                     fontSize = 11.5.sp,
                                     color = PrimaryEmerald,
                                     fontWeight = FontWeight.Medium,
-                                    lineHeight = 15.sp
+                                    lineHeight = 16.sp
                                 )
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(12.dp))
                     }
 
                     Surface(
                         color = GoldAccent.copy(alpha = 0.12f),
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(12.dp),
                         border = BorderStroke(1.dp, GoldBorder.copy(alpha = 0.5f)),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text("🎉 ", fontSize = 16.sp)
@@ -167,25 +167,25 @@ fun WelcomeSoftPaywallDialog(
                                 fontSize = 11.5.sp,
                                 color = GoldPrimary,
                                 fontWeight = FontWeight.Bold,
-                                lineHeight = 15.sp
+                                lineHeight = 16.sp
                             )
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(14.dp))
 
                     Text(
                         text = if (!contactName.isNullOrBlank()) 
-                            "Disfrutás de WhatsApp oficial, SOS de bolsillo y detección de choques para cuidar a $contactName sin pagar nada hoy." 
+                            "Disfrutás de alertas automáticas por WhatsApp, botón SOS y detección de choques para que $contactName pueda asistirte ante cualquier emergencia.\n\nPodés sumar a más familiares o amigos a tu red cuando quieras, sin pagar nada hoy." 
                         else 
                             "Disfrutás de 7 días de protección completa para vos y tu familia sin tarjeta de crédito.",
                         fontSize = 12.sp,
                         color = TextSecondary,
                         textAlign = TextAlign.Center,
-                        lineHeight = 16.sp
+                        lineHeight = 17.sp
                     )
 
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(20.dp))
 
                     // Botón Principal: Entendido y Empezar a Proteger
                     Button(
