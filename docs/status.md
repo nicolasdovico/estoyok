@@ -1,8 +1,19 @@
 # Project Status
 
-## Current Phase: FASE 9: Activación Temprana, In-App Updates y Versión 1.1.4 (v23 - Captura Temprana de Contacto, Despliegue en Play Store y Guardián de WhatsApp)
+## Current Phase: FASE 9: Activación Temprana, In-App Updates y Versión 1.1.5 (v24 - Reverse Trial sin Tarjeta, Nutrición Progresiva y Cierre de Suscripción)
 
 ### Completed Phases:
+- [x] **Lanzamiento de Versión 24 (1.1.5) - Reverse Trial de 7 Días sin Tarjeta & Nutrición Multi-Contacto (30/11/2026):**
+  - **Reverse Trial Automático en Backend:** Al registrar el primer contacto de emergencia (`EmergencyContactController@store`), el backend auto-asigna `is_premium = true`, `trial_ends_at = now() + 7 days`, `subscription_provider = 'free_reverse_trial'` y `subscription_status = 'trialing'`, eliminando la barrera inicial de tarjeta de crédito.
+  - **Expiración y Nudges Progresivos:** Actualizado `ExpireTrials.php` para expirar pruebas `free_reverse_trial` a los 7 días y reforzado `SendActivationNudges.php` con el Nudge 3b avisando a las 48 hs antes del vencimiento con el nombre del contacto para asegurar la suscripción en Google Play.
+  - **App Android (Jetpack Compose):**
+    - Rediseñado `WelcomeSoftPaywallDialog.kt` como diálogo de bienvenida celebratorio (*"¡Tu Escudo Premium de 7 Días ya está activo! Sin tarjeta de crédito"*), con botón directo de inicio y opción secundaria para suscribirse por adelantado.
+    - Agregado en `PanelScreen.kt` el chip interactivo de estímulo para sumar un segundo contacto de respaldo (*"¿Y si tu contacto no puede atender? Sumá un respaldo"*).
+    - Incrementado a `versionCode = 24`, `versionName = "1.1.5"`.
+  - **Garantía de No Regresión:** 204 tests de backend pasando al 100% (680 aserciones) y compilación Kotlin de Android exitosa (`BUILD SUCCESSFUL`).
+- [x] **Auditoría Meta Ads y Explosión en Contactos de Seguridad (30/11/2026):**
+  - Campaña del 10 al 30 de noviembre acumula **$78.714,56 ARS** invertidos con **453 instalaciones** a un CPI global récord de **$173,76 ARS** (Reel 2 líder con 360 instalaciones a $157,23 ARS).
+  - La cohorte del 25 al 30 de noviembre alcanzó un récord de adopción del **49,2% en carga de contactos** (29 de 59 nuevos usuarios cargaron a su familiar directo), reduciendo el costo por usuario con contacto a **~$767 ARS (~0,60 USD)**.
 - [x] **Optimización del Tutorial de Bienvenida (`OnboardingScreen.kt`) (21/11/2026):**
   - Reemplazada la slide secundaria de auto check-in por Wi-Fi por una slide central de **Contactos de Seguridad y Aviso por WhatsApp**.
   - Posicionada estratégicamente como la Slide #3 (inmediatamente después del Check-in diario) para generar la transición natural hacia el paso guiado de carga de contactos.

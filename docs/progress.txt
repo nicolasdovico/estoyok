@@ -1,5 +1,20 @@
 # Progress Log
 
+## [2026-11-30] Lanzamiento de Versión 24 (1.1.5) - Reverse Trial de 7 Días sin Tarjeta & Nutrición Multi-Contacto
+- **Backend Laravel (PHP 8.4):**
+  - **Reverse Trial Automático:** Al guardar el primer contacto en `EmergencyContactController@store`, si el usuario nunca utilizó la prueba y no es premium, se le asigna de inmediato `is_premium = true`, `trial_ends_at = now()->addDays(7)`, `has_used_trial = true`, `subscription_provider = 'free_reverse_trial'` y `subscription_status = 'trialing'`.
+  - **Expiración de Pruebas:** Modificado `ExpireTrials.php` para expirar de forma automática y limpia a los usuarios con `subscription_provider = 'free_reverse_trial'` al cabo de 7 días.
+  - **Nudge Progresivo de Expiración:** Incorporado en `SendActivationNudges.php` el Nudge 3b que notifica a las 48 hs antes del vencimiento con el nombre del contacto para asegurar la suscripción en Google Play.
+  - **Suite de Pruebas:** Agregadas pruebas en `SendActivationNudgesTest.php` validando la activación del Reverse Trial al crear contacto, la idempotencia ante contactos subsiguientes y el disparo del push de expiración. 204 tests pasando al 100% (680 aserciones).
+- **App Nativa Android (Jetpack Compose / Kotlin):**
+  - **Rediseño de Diálogo de Bienvenida (`WelcomeSoftPaywallDialog.kt`):** Celebración inmediata del Escudo Premium de 7 Días sin tarjeta, informando el despacho oficial de WhatsApp al familiar y con botón principal *"¡Empezar mi Prueba de 7 Días! 🛡️ (100% Bonificado)"* más opción secundaria para asegurar plan en Google Play.
+  - **Estímulo Multi-Contacto en Panel (`PanelScreen.kt`):** Si el usuario tiene 1 contacto, se le muestra un chip sutil de recomendación: *"¿Y si tu contacto no puede atender? Sumá un respaldo (+ Sumar)"*.
+  - **Versión de Producción:** Elevado `versionCode = 24` y `versionName = "1.1.5"` en `build.gradle.kts` y `AjustesScreen.kt`. Compilación Kotlin verificada exitosamente (`BUILD SUCCESSFUL`).
+- **Auditoría de Meta Ads y Telemetría (10 al 30 de Noviembre):**
+  - 453 instalaciones acumuladas en el mes con $78.714,56 ARS invertidos a un CPI global de $173,76 ARS (Reel 2 líder con 360 instalaciones a $157,23 ARS).
+  - La cohorte del 25 al 30 de noviembre alcanzó un récord de 49,2% en captura de contactos familiares (29 de 59 nuevos usuarios), validando la necesidad de habilitar el Reverse Trial para desbloquear el pago de suscripciones.
+- **Documentación:** Actualizados `docs/status.md` y `docs/progress.txt`.
+
 ## [2026-11-21] Optimización del Tutorial de Bienvenida (Slide de Contactos de Emergencia) & Centinela WhatsApp
 - **Tutorial de Bienvenida en Android Nativo (`OnboardingScreen.kt`):**
   - Se sustituyó la slide de Wi-Fi por la slide fundamental de **Contactos de Seguridad y Alerta por WhatsApp**.
