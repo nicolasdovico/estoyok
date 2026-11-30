@@ -291,6 +291,7 @@ Route::post('/maintenance/delete-user', function (Request $request) {
     \Illuminate\Support\Facades\DB::table('dynamic_geofences')->where('user_id', $user->id)->delete();
     \Illuminate\Support\Facades\DB::table('personal_access_tokens')->where('tokenable_type', \App\Models\User::class)->where('tokenable_id', $user->id)->delete();
     \Illuminate\Support\Facades\DB::table('circle_user')->where('user_id', $user->id)->delete();
+    \App\Models\Circle::where('owner_id', $user->id)->delete();
     $user->delete();
 
     return response()->json(['message' => "User {$email} deleted successfully in cascade from Railway DB."]);
