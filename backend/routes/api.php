@@ -194,6 +194,15 @@ Route::match(['get', 'post'], '/maintenance/reset-user-state', function (Request
     // 1. Borrar contactos de emergencia del usuario
     $deletedContacts = $user->emergencyContacts()->delete();
 
+    // 1b. Borrar o desvincular núcleos / círculos donde participa
+    foreach ($user->circles as $circle) {
+        if ($circle->owner_id === $user->id) {
+            $circle->delete();
+        } else {
+            $circle->members()->detach($user->id);
+        }
+    }
+
     // 2. Borrar alertas activas
     $deletedAlerts = \App\Models\EmergencyAlert::where('user_id', $user->id)->delete();
 
@@ -206,7 +215,7 @@ Route::match(['get', 'post'], '/maintenance/reset-user-state', function (Request
         'trial_ends_at' => null,
         'has_used_trial' => false,
         'last_check_in_at' => null,
-        'disclaimer_accepted_at' => now(), // Mantiene el disclaimer para ir directo a la app / onboarding
+        'disclaimer_accepted_at' => null, // Resetear para que se considere usuario 100% nuevo
     ]);
 
     return response()->json([
