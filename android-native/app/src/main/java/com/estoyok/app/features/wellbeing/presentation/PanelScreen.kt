@@ -582,6 +582,46 @@ fun PanelContent(
                     onNavigateToSettings = onNavigateToSettings,
                     onManageContacts = onOpenManageContactsModal
                 )
+
+                // Chip de estímulo para sumar contacto de respaldo si solo tiene 1
+                if (contactsCount == 1) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onOpenManageContactsModal() },
+                        color = PrimaryEmerald.copy(alpha = 0.08f),
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(1.dp, PrimaryEmerald.copy(alpha = 0.25f))
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text("🛡️", fontSize = 13.sp)
+                                Text(
+                                    text = "¿Y si tu contacto no puede atender? Sumá un respaldo.",
+                                    fontSize = 11.sp,
+                                    color = TextSecondary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            Text(
+                                text = "+ Sumar",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = PrimaryEmerald
+                            )
+                        }
+                    }
+                }
             }
 
             item {

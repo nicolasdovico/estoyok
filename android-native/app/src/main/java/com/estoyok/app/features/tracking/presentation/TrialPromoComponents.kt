@@ -23,10 +23,10 @@ import androidx.compose.ui.unit.sp
 import com.estoyok.app.core.theme.DarkBackground
 
 // Colores del tema Premium Oro / Champán
-private val GoldPrimary = Color(0xFFFFD700)
-private val GoldAccent = Color(0xFFFFC107)
-private val GoldContainerDark = Color(0xFF1E1A0E)
-private val GoldBorder = Color(0x80FFD700)
+val GoldPrimary = Color(0xFFFFD700)
+val GoldAccent = Color(0xFFFFC107)
+val GoldContainerDark = Color(0xFF1E1A0E)
+val GoldBorder = Color(0x80FFD700)
 
 /**
  * Chip flotante elegante para MapaScreen:

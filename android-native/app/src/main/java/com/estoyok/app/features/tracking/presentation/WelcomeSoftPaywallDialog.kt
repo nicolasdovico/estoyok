@@ -93,7 +93,7 @@ fun WelcomeSoftPaywallDialog(
                             shape = RoundedCornerShape(20.dp)
                         ) {
                             Text(
-                                text = "🛡️ REGALO DE BIENVENIDA · 7 DÍAS",
+                                text = "🛡️ REGALO DE BIENVENIDA · 7 DÍAS GRATIS",
                                 color = PrimaryEmerald,
                                 fontSize = 10.5.sp,
                                 fontWeight = FontWeight.ExtraBold,
@@ -117,7 +117,7 @@ fun WelcomeSoftPaywallDialog(
                     Spacer(modifier = Modifier.height(10.dp))
 
                     Text(
-                        text = if (!contactName.isNullOrBlank()) "¡$contactName ya está protegido!" else "¡Te damos la bienvenida a Estoy Ok!",
+                        text = if (!contactName.isNullOrBlank()) "¡$contactName ya está en tu red!" else "¡Te damos la bienvenida a Estoy Ok!",
                         fontSize = 18.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = TextPrimary,
@@ -151,11 +151,34 @@ fun WelcomeSoftPaywallDialog(
                         Spacer(modifier = Modifier.height(8.dp))
                     }
 
+                    Surface(
+                        color = GoldAccent.copy(alpha = 0.12f),
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(1.dp, GoldBorder.copy(alpha = 0.5f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("🎉 ", fontSize = 16.sp)
+                            Text(
+                                text = "¡Tu Escudo Premium de 7 Días ya está activo! Sin tarjeta de crédito.",
+                                fontSize = 11.5.sp,
+                                color = GoldPrimary,
+                                fontWeight = FontWeight.Bold,
+                                lineHeight = 15.sp
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
                     Text(
                         text = if (!contactName.isNullOrBlank()) 
-                            "Activá tus 7 días gratis para que $contactName reciba automáticamente tus alertas oficiales por WhatsApp sin pagar nada hoy." 
+                            "Disfrutás de WhatsApp oficial, SOS de bolsillo y detección de choques para cuidar a $contactName sin pagar nada hoy." 
                         else 
-                            "Disfrutá de 7 días gratis de protección completa para vos y tu familia sin pagar nada hoy.",
+                            "Disfrutás de 7 días de protección completa para vos y tu familia sin tarjeta de crédito.",
                         fontSize = 12.sp,
                         color = TextSecondary,
                         textAlign = TextAlign.Center,
@@ -269,22 +292,10 @@ fun WelcomeSoftPaywallDialog(
 
                     Spacer(modifier = Modifier.height(10.dp))
 
-                    // Botón Principal: Comenzar prueba gratis de 7 días
+                    // Botón Principal: Entendido y Empezar a Proteger
                     Button(
                         onClick = {
-                            val activity = context as? Activity
-                            if (activity != null && viewModel.isGooglePlayBillingReady) {
-                                viewModel.launchGooglePlaySubscription(activity, selectedPlan, hasUsedTrial) { msg ->
-                                    Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
-                                }
-                                onDismiss()
-                            } else {
-                                Toast.makeText(
-                                    context,
-                                    "Google Play Billing conectando... Por favor intenta en unos segundos.",
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                            }
+                            onDismiss()
                         },
                         modifier = Modifier
                             .fillMaxWidth()
@@ -301,7 +312,7 @@ fun WelcomeSoftPaywallDialog(
                             verticalArrangement = Arrangement.Center
                         ) {
                             Text(
-                                text = "Comenzar prueba gratis de 7 días 👑",
+                                text = "¡Empezar mi Prueba de 7 Días! 🛡️",
                                 fontSize = 13.5.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = TextOnPrimary,
@@ -309,7 +320,7 @@ fun WelcomeSoftPaywallDialog(
                             )
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
-                                text = "$0.00 hoy • Cancela cuando quieras en Play Store",
+                                text = "Sin tarjeta de crédito • 100% Bonificado",
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Medium,
                                 color = TextOnPrimary.copy(alpha = 0.9f),
@@ -320,16 +331,26 @@ fun WelcomeSoftPaywallDialog(
 
                     Spacer(modifier = Modifier.height(4.dp))
 
-                    // Botón Secundario: No bloqueante
+                    // Opción Secundaria para suscribirse de forma opcional por adelantado
                     TextButton(
-                        onClick = { onDismiss() },
+                        onClick = {
+                            val activity = context as? Activity
+                            if (activity != null && viewModel.isGooglePlayBillingReady) {
+                                viewModel.launchGooglePlaySubscription(activity, selectedPlan, hasUsedTrial) { msg ->
+                                    Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+                                }
+                                onDismiss()
+                            } else {
+                                onDismiss()
+                            }
+                        },
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            text = "Continuar con la versión básica gratuita",
+                            text = "Asegurar mi suscripción en Google Play 👑",
                             fontSize = 11.5.sp,
                             fontWeight = FontWeight.Medium,
-                            color = TextMuted
+                            color = GoldPrimary
                         )
                     }
                 }
