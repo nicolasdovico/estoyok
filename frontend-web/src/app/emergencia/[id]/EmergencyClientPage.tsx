@@ -203,9 +203,11 @@ export default function EmergencyClientPage({ id }: { id: string }) {
   }
 
   // Formateo de fechas en el cliente para respetar la zona horaria del navegador
-  const formatDateTime = (dateStr: string) => {
+  const formatDateTime = (dateStr?: string | null) => {
+    if (!dateStr) return 'No disponible';
     try {
       const date = new Date(dateStr);
+      if (isNaN(date.getTime())) return 'Fecha no disponible';
       return date.toLocaleString();
     } catch {
       return 'Fecha no disponible';
@@ -280,7 +282,7 @@ export default function EmergencyClientPage({ id }: { id: string }) {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm">
             <div className="bg-gray-50 p-4 rounded-xl">
               <p className="text-gray-500 mb-1">Último Reporte Voluntario</p>
-              <p className="text-lg font-bold text-gray-800">{formatDateTime(data.last_check_in_at)}</p>
+              <p className="text-lg font-bold text-gray-800">{data.last_check_in_at ? formatDateTime(data.last_check_in_at) : 'Sin reportes aún'}</p>
             </div>
             <div className="bg-gray-50 p-4 rounded-xl">
               <p className="text-gray-500 mb-1">Última Ubicación GPS</p>
