@@ -311,8 +311,8 @@ class SubscriptionController extends Controller
             $basePlan = $request->input('base_plan_id', 'monthly-plan');
             $isAnnual = str_contains((string) $basePlan, 'annual');
 
-            // Si el período de prueba ya finalizó (o ya usó la prueba previa), pasa inmediatamente a 'active'
-            $isTrialActive = !$user->has_used_trial && $user->trial_ends_at && $user->trial_ends_at > now();
+            // Mientras el período de prueba siga vigente, mantener estado 'trialing'
+            $isTrialActive = $user->trial_ends_at && $user->trial_ends_at->isFuture();
             $newStatus = $isTrialActive ? 'trialing' : 'active';
 
             $user->update([

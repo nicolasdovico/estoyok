@@ -34,19 +34,31 @@ class ExpireTrials extends Command
 
         // 1. Pruebas directas (sin tarjeta) vencidas inmediatamente
         // 2. Pruebas de Google Play vencidas con más de 24 horas de margen sin haber sincronizado pago activo
-        $expiredUsers = User::where('subscription_status', 'trialing')
-            ->whereNotNull('trial_ends_at')
+        $expiredUsers = User::whereNotNull('trial_ends_at')
             ->where(function ($query) {
-                $query->where(function ($q) {
-                    $q->whereIn('subscription_provider', ['trial', 'free_reverse_trial'])
-                      ->where('trial_ends_at', '<=', now());
-                })->orWhere(function ($q) {
-                    $q->where('subscription_provider', 'google_play')
-                      ->where('trial_ends_at', '<=', now()->subHours(24));
-                })->orWhere(function ($q) {
-                    $q->whereNull('subscription_provider')
-                      ->where('trial_ends_at', '<=', now());
-                });
+                $query->where('subscription_status', 'trialing')
+                    ->where(function ($q) {
+                        $q->where(function ($sub) {
+                            $sub->whereIn('subscription_provider', ['trial', 'free_reverse_trial'])
+                                ->where('trial_ends_at', '<=', now());
+                        })->orWhere(function ($sub) {
+                            $sub->where('subscription_provider', 'google_play')
+                                ->where('trial_ends_at', '<=', now()->subHours(24));
+                        })->orWhere(function ($sub) {
+                            $sub->whereNull('subscription_provider')
+                                ->where('trial_ends_at', '<=', now());
+                        });
+                    });
+            })
+            ->orWhere(function ($query) {
+                $query->where('subscription_provider', 'google_play')
+                    ->where('subscription_status', 'active')
+                    ->whereNotNull('trial_ends_at')
+                    ->where('trial_ends_at', '<=', now()->subHours(24))
+                    ->where(function ($q) {
+                        $q->whereNull('billing_cycle_ends_at')
+                            ->orWhere('billing_cycle_ends_at', '<=', now());
+                    });
             })
             ->get();
 
