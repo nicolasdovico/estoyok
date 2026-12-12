@@ -8,6 +8,7 @@ use Exception;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 
 class SendActivationNudges extends Command
 {
@@ -35,11 +36,18 @@ class SendActivationNudges extends Command
         $now = now();
         $sentCount = 0;
 
-        // Candidatos: Usuarios creados en los últimos 7 días con token push activo
-        $candidates = User::whereNotNull('expo_push_token')
-            ->where('expo_push_token', '!=', '')
-            ->where('created_at', '>=', $now->copy()->subDays(7))
-            ->with(['emergencyContacts'])
+        // Candidatos: Usuarios creados en los últimos 8 días con token push o email para cascada
+        $candidates = User::where('created_at', '>=', $now->copy()->subDays(8))
+            ->where(function ($q) {
+                $q->where(function ($sub) {
+                    $sub->whereNotNull('expo_push_token')
+                        ->where('expo_push_token', '!=', '');
+                })->orWhere(function ($sub) {
+                    $sub->whereNotNull('email')
+                        ->where('email', '!=', '');
+                });
+            })
+            ->with(['emergencyContacts', 'circles'])
             ->get();
 
         foreach ($candidates as $user) {
@@ -112,18 +120,56 @@ class SendActivationNudges extends Command
                     $hoursRemaining = now()->diffInHours($user->trial_ends_at, false);
                     if ($hoursRemaining <= 48 && $hoursRemaining > 0) {
                         $cacheKey = "activation_nudge_trial_expiring_user_{$user->id}";
-                        if (!Cache::has($cacheKey)) {
-                            $contactName = $user->emergencyContacts->first()?->name ?: 'tu familiar';
-                            $title = "🛡️ Tu prueba de regalo termina pronto";
-                            $body = "Te quedan menos de 48 hs de Estoy Ok Premium. Asegurá tu plan para seguir cuidando a {$contactName} sin interrupciones.";
-                            $data = ['type' => 'activation_trial_expiring', 'screen' => 'Premium'];
+                        $contactName = $user->emergencyContacts->first()?->name ?: 'tu familiar';
+                        $title = "🛡️ Tu prueba de regalo termina pronto";
+                        $body = "Te quedan menos de 48 hs de Estoy Ok Premium. Asegurá tu plan para seguir cuidando a {$contactName} sin interrupciones.";
+                        $data = ['type' => 'activation_trial_expiring', 'screen' => 'Premium'];
 
-                            if ($pushService->sendPush($user->expo_push_token, $title, $body, $data)) {
-                                Cache::put($cacheKey, true, now()->addDays(14));
-                                $sentCount++;
-                                $this->info("Nudge de vencimiento de Reverse Trial enviado a: {$user->email}");
-                            }
+                        if ($this->dispatchNudge($user, $pushService, $cacheKey, $title, $body, $data, true)) {
+                            $sentCount++;
+                            $this->info("Nudge de vencimiento de Reverse Trial enviado a: {$user->email}");
                         }
+                    }
+                }
+
+                // Drip Día 2 (48h): Invitar a crear Zona Segura si aún no tiene círculos
+                if ($hoursSinceCreation >= 48 && $user->circles->isEmpty()) {
+                    $cacheKey = "activation_drip_day2_zone_user_{$user->id}";
+                    $contactName = $user->emergencyContacts->first()?->name ?: 'tu familiar';
+                    $title = "📍 ¿Y si {$contactName} llega tarde?";
+                    $body = "Creá una Zona Segura 'Casa' en el mapa para recibir avisos automáticos de llegada y salida sin mensajes.";
+                    $data = ['type' => 'drip_safe_zone', 'screen' => 'Mapa'];
+
+                    if ($this->dispatchNudge($user, $pushService, $cacheKey, $title, $body, $data, true)) {
+                        $sentCount++;
+                        $this->info("Drip Día 2 (Zona Segura) enviado a: {$user->email}");
+                    }
+                }
+
+                // Drip Día 3 (72h): Invitar a sumar segundo contacto de respaldo si solo tiene 1
+                if ($hoursSinceCreation >= 72 && $user->emergencyContacts->count() === 1) {
+                    $cacheKey = "activation_drip_day3_backup_user_{$user->id}";
+                    $contactName = $user->emergencyContacts->first()?->name ?: 'tu contacto';
+                    $title = "🛡️ ¿Y si {$contactName} no puede atender?";
+                    $body = "Sumá un segundo contacto de respaldo (hijo/a, pareja o amigo) para reforzar tu red de seguridad.";
+                    $data = ['type' => 'drip_backup_contact', 'screen' => 'Panel'];
+
+                    if ($this->dispatchNudge($user, $pushService, $cacheKey, $title, $body, $data, false)) {
+                        $sentCount++;
+                        $this->info("Drip Día 3 (Contacto respaldo) enviado a: {$user->email}");
+                    }
+                }
+
+                // Drip Día 4 (96h): Protección vehicular y velocidad
+                if ($hoursSinceCreation >= 96) {
+                    $cacheKey = "activation_drip_day4_vehicle_user_{$user->id}";
+                    $title = "🚗 Monitoreo en ruta activo";
+                    $body = "Estoy Ok cuida a tu familia en movimiento con alertas de velocidad y detección de impacto por Fuerza G.";
+                    $data = ['type' => 'drip_vehicle', 'screen' => 'Vehiculo'];
+
+                    if ($this->dispatchNudge($user, $pushService, $cacheKey, $title, $body, $data, false)) {
+                        $sentCount++;
+                        $this->info("Drip Día 4 (Vehículo) enviado a: {$user->email}");
                     }
                 }
 
@@ -149,5 +195,44 @@ class SendActivationNudges extends Command
 
         $this->info("Proceso completado. Se enviaron {$sentCount} nudges de activación.");
         return 0;
+    }
+
+    /**
+     * Envía nudge por Push y, si no tiene token o falla y $emailFallback=true, hace cascada a Email.
+     */
+    private function dispatchNudge(
+        User $user,
+        PushNotificationService $pushService,
+        string $cacheKey,
+        string $title,
+        string $body,
+        array $data,
+        bool $emailFallback = false
+    ): bool {
+        if (Cache::has($cacheKey)) {
+            return false;
+        }
+
+        $sent = false;
+        if (!empty($user->expo_push_token)) {
+            $sent = $pushService->sendPush($user->expo_push_token, $title, $body, $data);
+        }
+
+        if (!$sent && $emailFallback && !empty($user->email)) {
+            try {
+                Mail::raw("{$title}\n\n{$body}\n\nAbrí Estoy Ok para continuar: https://estoyok24.com/descargar", function ($message) use ($user, $title) {
+                    $message->to($user->email)->subject($title);
+                });
+                $sent = true;
+            } catch (Exception $e) {
+                Log::warning("Fallback email fallido para usuario {$user->id}: " . $e->getMessage());
+            }
+        }
+
+        if ($sent) {
+            Cache::put($cacheKey, true, now()->addDays(14));
+        }
+
+        return $sent;
     }
 }

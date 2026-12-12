@@ -3,6 +3,7 @@ package com.estoyok.app.features.wellbeing.presentation
 import android.app.Activity
 import android.Manifest
 import android.net.Uri
+import android.os.Build
 import android.provider.ContactsContract
 import android.content.pm.PackageManager
 import android.widget.Toast
@@ -198,6 +199,7 @@ fun PanelScreen(
         onReopenChecklistInSession = { viewModel.showChecklistInSession() },
         onAllMissionsDone = { viewModel.completeChecklistPermanently() },
         isUserPremium = (viewModel.user?.isPremium == true || viewModel.user?.hasPremiumAccess == true),
+        isReverseTrialExpired = (viewModel.user?.hasUsedTrial == true && viewModel.user?.isPremium != true && viewModel.user?.hasPremiumAccess != true),
         hasUsedTrial = (viewModel.user?.hasUsedTrial == true)
     )
 
@@ -306,6 +308,7 @@ fun PanelContent(
     onReopenChecklistInSession: () -> Unit = {},
     onAllMissionsDone: () -> Unit = {},
     isUserPremium: Boolean = false,
+    isReverseTrialExpired: Boolean = false,
     hasUsedTrial: Boolean = false
 ) {
     val context = LocalContext.current
@@ -776,6 +779,79 @@ fun PanelContent(
                 showTrialPaywallDialog = false 
                 newlyAddedContactName = null
                 onRefresh()
+            }
+        )
+    }
+
+    // Pre-permiso de Notificaciones Push (Día 0 - Android 13+)
+    var notificationPrePromptDismissed by remember { mutableStateOf(false) }
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { _ ->
+        notificationPrePromptDismissed = true
+    }
+    val needsNotificationPermission = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+
+    if (!showTrialPaywallDialog && !notificationPrePromptDismissed && needsNotificationPermission) {
+        AlertDialog(
+            onDismissRequest = { notificationPrePromptDismissed = true },
+            containerColor = CardBackground,
+            titleContentColor = TextPrimary,
+            textContentColor = TextSecondary,
+            title = { Text("🔔 Activá tus avisos de seguridad", fontWeight = FontWeight.Bold) },
+            text = {
+                Text("Enterate al instante si tu familiar llega a una zona segura o si tu escudo está por vencer.")
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = PrimaryEmerald, contentColor = Color.Black)
+                ) {
+                    Text("Sí, activar avisos", fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { notificationPrePromptDismissed = true }) {
+                    Text("Ahora no", color = TextSecondary)
+                }
+            }
+        )
+    }
+
+    // Paywall de Rescate Post-Expiración (Reverse Trial vencido)
+    var expiredTrialDismissed by remember { mutableStateOf(false) }
+
+    if (!showTrialPaywallDialog && !needsNotificationPermission && !expiredTrialDismissed && isReverseTrialExpired) {
+        val contactLabel = emergencyContacts.firstOrNull()?.name ?: "tu familiar"
+        AlertDialog(
+            onDismissRequest = { expiredTrialDismissed = true },
+            containerColor = CardBackground,
+            titleContentColor = TextPrimary,
+            textContentColor = TextSecondary,
+            title = { Text("🛡️ Tu prueba de 7 días venció", fontWeight = FontWeight.Bold) },
+            text = {
+                Text("Las alertas automáticas por WhatsApp hacia $contactLabel quedaron pausadas. Activá Estoy Ok Premium en Google Play para mantener tu escudo activo.")
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        expiredTrialDismissed = true
+                        showTrialPaywallDialog = true
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF59E0B), contentColor = Color.Black)
+                ) {
+                    Text("Activar Premium", fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { expiredTrialDismissed = true }) {
+                    Text("Más tarde", color = TextSecondary)
+                }
             }
         )
     }

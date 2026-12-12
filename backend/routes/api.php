@@ -137,7 +137,10 @@ Route::get('/maintenance/users-activity', function (Request $request) {
             'contacts_count' => $u->emergencyContacts()->count(),
             'circles_count' => $u->circles()->count(),
             'devices_count' => $u->devices()->count(),
+            'fcm_tokens_count' => $u->devices()->whereNotNull('fcm_token')->where('fcm_token', '!=', '')->count(),
             'checkins_count' => $u->checkIns()->count(),
+            'app_opens' => (int) ($u->app_opens ?? 0),
+            'last_seen_at' => $u->last_seen_at,
         ];
     });
 
@@ -1914,6 +1917,11 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/settings/accept-disclaimer', [SettingsController::class, 'acceptDisclaimer']);
 
     Route::get('/user', function (Request $request) {
-        return $request->user()->load(['currentLocation', 'circles', 'emergencyContacts']);
+        $user = $request->user();
+        if (\Illuminate\Support\Facades\Cache::add("user_app_open_{$user->id}", true, 300)) {
+            $user->increment('app_opens');
+            $user->forceFill(['last_seen_at' => now()])->saveQuietly();
+        }
+        return $user->load(['currentLocation', 'circles', 'emergencyContacts']);
     });
 });

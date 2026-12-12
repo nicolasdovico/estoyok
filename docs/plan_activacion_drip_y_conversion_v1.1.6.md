@@ -152,3 +152,21 @@ flowchart TD
 └────────────────────────────────────────────────────────┘
 ```
 *(Altura total: ~380 dp. Entra perfectamente en cualquier pantalla sin necesidad de scroll).*
+
+---
+
+## 7. Requisitos Críticos para v1.1.6 (Hallazgos de Producción 12/12/2026)
+
+1. **Pre-permiso de Notificaciones Push (`POST_NOTIFICATIONS`) en Día 0:**
+   * **Problema detectado:** Actualmente `POST_NOTIFICATIONS` solo se solicita al entrar a `MapaScreen.kt` o tocar el switch en `AjustesScreen.kt`. Si un usuario nunca entra al Mapa, la app nunca le pide permiso para recibir notificaciones push.
+   * **Solución:** Mostrar un diálogo de **pre-permiso propio** justo al guardar el primer contacto (o al entrar a `PanelScreen` por primera vez): *"Activa las notificaciones para enterarte al instante si [Nombre] llega a una zona segura o si tu escudo está por vencer."*
+   * Solo si toca **"Sí, activar avisos"** se dispara el popup nativo de Android (evitando quemar los 2 intentos del sistema). Si toca **"Ahora no"**, se puede volver a ofrecer desde `PanelScreen`.
+
+2. **Cascada Multi-Canal (Push $\rightarrow$ Email):**
+   * Si un usuario no tiene `fcm_token` activo o no completó la acción tras el Push, el backend (`SendActivationNudges`) dispara automáticamente un **Email vía Resend** para los hitos clave (Día 2 Zona Segura, Día 5 aviso de 48 hs y Día 7 vencimiento), con Deep Link directo a la acción.
+
+3. **Paywall de Rescate Post-Expiración:**
+   * Al vencer el `free_reverse_trial` (Día 7, `subscription_status = 'canceled'`), mostrar al abrir la app o hacer check-in un diálogo claro informando que las alertas automáticas por WhatsApp al familiar quedaron pausadas, con CTA directo a Google Play Billing.
+
+4. **Telemetría de Push y Aperturas (`fcm_tokens_count` + `app_opens` / `last_seen_at`):**
+   * Exponer `fcm_tokens_count` (dispositivos con token FCM activo) y registrar aperturas de la app (`app_opens` / `last_seen_at`) en `/api/maintenance/users-activity` para medir con precisión la tasa real de aceptación de Push y la retención del Drip de 7 días.
