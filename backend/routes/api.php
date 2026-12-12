@@ -625,6 +625,39 @@ $prepareInactivityTestHandler = function (Request $request) {
 Route::match(['get', 'post'], '/maintenance/prepare-inactivity-test', $prepareInactivityTestHandler);
 Route::match(['get', 'post'], '/maintenance/set-clock-remaining', $prepareInactivityTestHandler);
 
+Route::match(['get', 'post'], '/maintenance/test-drip-day', function (Request $request) {
+    $email = $request->input('email', 'tamarakshop@gmail.com');
+    $day = (int) $request->input('day', 2); // 2, 3, 4, 5
+
+    $user = \App\Models\User::where('email', $email)->first();
+    if (!$user) {
+        return response()->json(['error' => "Usuario no encontrado: {$email}"], 404);
+    }
+
+    $user->created_at = now()->subDays($day)->subHours(1);
+    if ($day === 5) {
+        $user->subscription_status = 'trialing';
+        $user->trial_ends_at = now()->addHours(24);
+        \Illuminate\Support\Facades\Cache::forget("activation_nudge_trial_expiring_user_{$user->id}");
+    } elseif ($day === 2) {
+        \Illuminate\Support\Facades\Cache::forget("activation_drip_day2_zone_user_{$user->id}");
+    } elseif ($day === 3) {
+        \Illuminate\Support\Facades\Cache::forget("activation_drip_day3_backup_user_{$user->id}");
+    } elseif ($day === 4) {
+        \Illuminate\Support\Facades\Cache::forget("activation_drip_day4_vehicle_user_{$user->id}");
+    }
+    $user->saveQuietly();
+
+    \Illuminate\Support\Facades\Artisan::call('users:send-activation-nudges');
+
+    return response()->json([
+        'success' => true,
+        'day_simulated' => $day,
+        'email' => $email,
+        'artisan_output' => \Illuminate\Support\Facades\Artisan::output(),
+    ]);
+});
+
 Route::match(['get', 'post'], '/maintenance/test-activation-nudge', function (Request $request) {
     $email = $request->input('email', 'tamarakshop@gmail.com');
     $step = $request->input('step', '6h'); // '6h', '24h', '48h', '72h'
