@@ -5,6 +5,7 @@ set -e
 rm -rf public/storage
 php artisan storage:link --relative || true
 php artisan config:clear || true
+php artisan migrate --force || true
 
 # Start queue worker in background with auto-restart supervisor loop
 (while true; do
