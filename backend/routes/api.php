@@ -137,7 +137,7 @@ Route::get('/maintenance/users-activity', function (Request $request) {
             'contacts_count' => $u->emergencyContacts()->count(),
             'circles_count' => $u->circles()->count(),
             'devices_count' => $u->devices()->count(),
-            'fcm_tokens_count' => $u->devices()->whereNotNull('fcm_token')->where('fcm_token', '!=', '')->count(),
+            'fcm_tokens_count' => $u->devices()->whereNotNull('push_token')->where('push_token', '!=', '')->count(),
             'checkins_count' => $u->checkIns()->count(),
             'app_opens' => (int) ($u->app_opens ?? 0),
             'last_seen_at' => $u->last_seen_at,
