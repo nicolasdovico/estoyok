@@ -234,12 +234,27 @@ class TrackingService : Service(), SensorEventListener {
     private fun startTracking(interval: Long) {
         android.util.Log.d("TrackingService", "startTracking called. isTrackingActive: $isTrackingActive")
         if (isTrackingActive) return
+
+        val hasLocationPermission = ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+            ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        if (!hasLocationPermission) {
+            android.util.Log.w("TrackingService", "Skipping startTracking: missing location permission")
+            stopSelf()
+            return
+        }
+
+        val notification = createNotification()
+        try {
+            startForeground(NOTIFICATION_ID, notification)
+        } catch (e: SecurityException) {
+            android.util.Log.e("TrackingService", "SecurityException starting foreground service: ${e.message}")
+            stopSelf()
+            return
+        }
+
         isTrackingActive = true
         currentIntervalMs = interval
         lastSentLocation = null
-
-        val notification = createNotification()
-        startForeground(NOTIFICATION_ID, notification)
 
         fetchUserPreferences()
         startLocationUpdates()

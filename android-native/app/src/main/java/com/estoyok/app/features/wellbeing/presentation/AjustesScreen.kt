@@ -939,7 +939,7 @@ fun AjustesScreen(
                             color = TextPrimary
                         )
                         Text(
-                            text = "v1.1.5 (Compilación 24)",
+                            text = "v1.1.6 (Compilación 25)",
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary
