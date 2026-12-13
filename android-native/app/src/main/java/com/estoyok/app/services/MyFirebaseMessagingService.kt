@@ -121,8 +121,9 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
         }
 
         if (body.isNotEmpty() || message.notification != null) {
-            Log.d("FCMService", "Displaying notification: Title: $title, Body: $body")
-            showNotification(title, body)
+            val targetScreen = message.data["screen"]
+            Log.d("FCMService", "Displaying notification: Title: $title, Body: $body, Screen: $targetScreen")
+            showNotification(title, body, targetScreen)
         }
     }
 
@@ -130,7 +131,7 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
         const val ACTION_WELLBEING_UPDATED = "com.estoyok.app.ACTION_WELLBEING_UPDATED"
     }
 
-    private fun showNotification(title: String, body: String) {
+    private fun showNotification(title: String, body: String, targetScreen: String? = null) {
         val channelId = "fcm_default_channel"
         val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
@@ -148,11 +149,14 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
         }
 
         val intent = Intent(this, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_CLEAR_TOP
+            flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            if (!targetScreen.isNullOrBlank()) {
+                putExtra("deep_link_screen", targetScreen)
+            }
         }
         val pendingIntent = PendingIntent.getActivity(
             this,
-            0,
+            System.currentTimeMillis().toInt(),
             intent,
             PendingIntent.FLAG_ONE_SHOT or PendingIntent.FLAG_IMMUTABLE
         )

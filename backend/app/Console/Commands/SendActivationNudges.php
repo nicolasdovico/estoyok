@@ -72,6 +72,7 @@ class SendActivationNudges extends Command
                         $this->info("Nudge de primer check-in enviado a: {$user->email} - Resultado: " . ($sent ? 'EXITOSO' : 'FALLIDO'));
                         if ($sent) {
                             Cache::put($cacheKey, true, now()->addDays(14));
+                            $user->recordNudge('activation_checkin', 'push');
                             $sentCount++;
                         }
                     } else {
@@ -91,6 +92,7 @@ class SendActivationNudges extends Command
 
                         if ($pushService->sendPush($user->expo_push_token, $title, $body, $data)) {
                             Cache::put($cacheKey, true, now()->addDays(14));
+                            $user->recordNudge('activation_contact', 'push');
                             $sentCount++;
                             $this->info("Nudge de contactos de emergencia enviado a: {$user->email}");
                         }
@@ -108,6 +110,7 @@ class SendActivationNudges extends Command
 
                         if ($pushService->sendPush($user->expo_push_token, $title, $body, $data)) {
                             Cache::put($cacheKey, true, now()->addDays(14));
+                            $user->recordNudge('activation_trial', 'push');
                             $sentCount++;
                             $this->info("Nudge de oferta de Trial enviado a: {$user->email}");
                         }
@@ -183,6 +186,7 @@ class SendActivationNudges extends Command
 
                         if ($pushService->sendPush($user->expo_push_token, $title, $body, $data)) {
                             Cache::put($cacheKey, true, now()->addDays(14));
+                            $user->recordNudge('activation_retention', 'push');
                             $sentCount++;
                             $this->info("Nudge de reenganche enviado a: {$user->email}");
                         }
@@ -214,8 +218,12 @@ class SendActivationNudges extends Command
         }
 
         $sent = false;
+        $channel = null;
         if (!empty($user->expo_push_token)) {
             $sent = $pushService->sendPush($user->expo_push_token, $title, $body, $data);
+            if ($sent) {
+                $channel = 'push';
+            }
         }
 
         if (!$sent && $emailFallback && !empty($user->email)) {
@@ -224,6 +232,7 @@ class SendActivationNudges extends Command
                     $message->to($user->email)->subject($title);
                 });
                 $sent = true;
+                $channel = 'email';
             } catch (Exception $e) {
                 Log::warning("Fallback email fallido para usuario {$user->id}: " . $e->getMessage());
             }
@@ -231,6 +240,7 @@ class SendActivationNudges extends Command
 
         if ($sent) {
             Cache::put($cacheKey, true, now()->addDays(14));
+            $user->recordNudge($data['type'] ?? 'drip', $channel ?? 'push');
         }
 
         return $sent;

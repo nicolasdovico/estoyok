@@ -141,6 +141,7 @@ Route::get('/maintenance/users-activity', function (Request $request) {
             'checkins_count' => $u->checkIns()->count(),
             'app_opens' => (int) ($u->app_opens ?? 0),
             'last_seen_at' => $u->last_seen_at,
+            'nudges_log' => $u->nudges_log ?? [],
         ];
     });
 

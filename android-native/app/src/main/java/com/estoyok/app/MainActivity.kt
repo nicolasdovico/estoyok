@@ -88,6 +88,10 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleDeepLink(intent: Intent?) {
+        val pushScreen = intent?.getStringExtra("deep_link_screen") ?: intent?.getStringExtra("screen")
+        if (!pushScreen.isNullOrBlank()) {
+            deepLinkFlow.value = "screen://$pushScreen"
+        }
         val data = intent?.dataString
         if (!data.isNullOrEmpty() && (data.contains("estoyok") || data.contains("subscription"))) {
             deepLinkFlow.value = data

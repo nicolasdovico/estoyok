@@ -131,6 +131,7 @@ class User extends Authenticatable implements MustVerifyEmail, FilamentUser
             'last_check_in_at' => 'datetime',
             'checkin_interval_hours' => 'integer',
             'is_premium' => 'boolean',
+            'nudges_log' => 'array',
             'last_reminder_sent_at' => 'datetime',
             'quiet_hours_enabled' => 'boolean',
             'allow_sms_whatsapp_checkin' => 'boolean',
@@ -160,6 +161,17 @@ class User extends Authenticatable implements MustVerifyEmail, FilamentUser
     public function devices()
     {
         return $this->hasMany(UserDevice::class);
+    }
+
+    public function recordNudge(string $type, string $channel): void
+    {
+        $log = is_array($this->nudges_log) ? $this->nudges_log : [];
+        $log[] = [
+            'type' => $type,
+            'channel' => $channel,
+            'sent_at' => now()->toDateTimeString(),
+        ];
+        $this->forceFill(['nudges_log' => $log])->saveQuietly();
     }
 
     public function activeDevice()

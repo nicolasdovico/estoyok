@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Mail\SubscriptionCanceledMail;
 use App\Models\User;
+use App\Services\PushNotificationService;
 use Exception;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
@@ -28,7 +29,7 @@ class ExpireTrials extends Command
     /**
      * Execute the console command.
      */
-    public function handle()
+    public function handle(PushNotificationService $pushService)
     {
         $this->info('Iniciando verificación de pruebas gratuitas vencidas...');
 
@@ -71,6 +72,34 @@ class ExpireTrials extends Command
                     'subscription_status' => 'canceled',
                     'is_premium' => false,
                 ]);
+
+                // Notificar al usuario por Push (con fallback a Email)
+                $pushSent = false;
+                $userTitle = '🛡️ Tu prueba de 7 días finalizó';
+                $userBody = 'Las alertas automáticas por WhatsApp quedaron pausadas. Activá Estoy Ok Premium para seguir cuidando a tu familia.';
+                if (!empty($user->expo_push_token)) {
+                    try {
+                        $pushSent = $pushService->sendPush($user->expo_push_token, $userTitle, $userBody, [
+                            'type' => 'trial_expired',
+                            'screen' => 'Premium',
+                        ]);
+                        if ($pushSent) {
+                            $user->recordNudge('trial_expired', 'push');
+                        }
+                    } catch (Exception $e) {
+                        Log::warning("No se pudo enviar push de expiración al usuario {$user->id}: " . $e->getMessage());
+                    }
+                }
+                if (!$pushSent && !empty($user->email)) {
+                    try {
+                        Mail::raw("{$userTitle}\n\n{$userBody}\n\nAbrí Estoy Ok para activar tu plan: https://estoyok24.com/descargar", function ($message) use ($user, $userTitle) {
+                            $message->to($user->email)->subject($userTitle);
+                        });
+                        $user->recordNudge('trial_expired', 'email');
+                    } catch (Exception $e) {
+                        Log::warning("No se pudo enviar email de expiración al usuario {$user->id}: " . $e->getMessage());
+                    }
+                }
 
                 // Notificar al administrador
                 if (!empty($adminEmail)) {

@@ -106,7 +106,8 @@ fun PremiumScreen(
                     modifier = Modifier.padding(20.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    if (isPremium) {
+                    val isFreeReverseTrial = viewModel.user?.subscriptionProvider == "free_reverse_trial"
+                    if (isPremium && !isFreeReverseTrial) {
                         Icon(
                             imageVector = Icons.Default.Star,
                             contentDescription = "Premium",

@@ -75,7 +75,15 @@ fun MainScreen(
     // Deep link navigation logic
     LaunchedEffect(deepLinkUrl, isAuthenticated) {
         if (isAuthenticated && !deepLinkUrl.isNullOrEmpty()) {
-            navController.navigate(Screen.Premium.route) {
+            val targetRoute = when {
+                deepLinkUrl == "screen://Mapa" -> Screen.Mapa.route
+                deepLinkUrl == "screen://Panel" -> Screen.EstoyOk.route
+                deepLinkUrl == "screen://Ajustes" -> Screen.Ajustes.route
+                deepLinkUrl == "screen://Vehiculo" -> Screen.Mapa.route
+                deepLinkUrl == "screen://Premium" -> Screen.Premium.route
+                else -> Screen.Premium.route
+            }
+            navController.navigate(targetRoute) {
                 popUpTo(navController.graph.findStartDestination().id) {
                     saveState = false
                 }
@@ -98,13 +106,13 @@ fun MainScreen(
                 }
             }
         } else {
-            // If authenticated and on login/register/verify-email, route to Mapa
+            // If authenticated and on login/register/verify-email, route to Panel (EstoyOk)
             val isAuthScreen = currentRoute == null ||
                                currentRoute == Screen.Login.route || 
                                currentRoute == Screen.Register.route || 
                                currentRoute.startsWith("verify_email")
             if (isAuthScreen && deepLinkUrl.isNullOrEmpty()) {
-                navController.navigate(Screen.Mapa.route) {
+                navController.navigate(Screen.EstoyOk.route) {
                     popUpTo(Screen.Login.route) { inclusive = true }
                 }
             }
@@ -235,11 +243,11 @@ fun MainScreen(
                             }
                         } else if (currentRoute == Screen.Familia.route) {
                             navController.navigate(Screen.Mapa.route) {
-                                popUpTo(navController.graph.findStartDestination().id) {
-                                    saveState = true
+                                popUpTo(Screen.Mapa.route) {
+                                    inclusive = true
                                 }
                                 launchSingleTop = true
-                                restoreState = true
+                                restoreState = false
                             }
                         }
                     },
