@@ -659,6 +659,18 @@ Route::match(['get', 'post'], '/maintenance/test-drip-day', function (Request $r
     ]);
 });
 
+Route::match(['get', 'post'], '/maintenance/send-expired-trial-rescue', function (Request $request) {
+    $dryRun = $request->boolean('dry_run', true);
+    \Illuminate\Support\Facades\Artisan::call('users:send-expired-trial-rescue', [
+        '--dry-run' => $dryRun,
+    ]);
+
+    return response()->json([
+        'dry_run' => $dryRun,
+        'output' => \Illuminate\Support\Facades\Artisan::output(),
+    ]);
+});
+
 Route::match(['get', 'post'], '/maintenance/test-activation-nudge', function (Request $request) {
     $email = $request->input('email', 'tamarakshop@gmail.com');
     $step = $request->input('step', '6h'); // '6h', '24h', '48h', '72h'
