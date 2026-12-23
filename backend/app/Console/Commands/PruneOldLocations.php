@@ -27,9 +27,9 @@ class PruneOldLocations extends Command
         $this->info("Eliminados {$totalDeleted} registros de location_histories (> {$days} días) y {$failedDeleted} failed_jobs (> 15 días).");
 
         if ($this->option('vacuum')) {
-            $this->info('Ejecutando VACUUM FULL location_histories...');
-            DB::connection()->getPdo()->exec('VACUUM FULL location_histories');
-            $this->info('VACUUM FULL completado.');
+            $this->info('Ejecutando VACUUM location_histories...');
+            DB::connection()->getPdo()->exec('VACUUM location_histories');
+            $this->info('VACUUM completado.');
         }
 
         return Command::SUCCESS;
