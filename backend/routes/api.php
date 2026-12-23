@@ -671,6 +671,39 @@ Route::match(['get', 'post'], '/maintenance/send-expired-trial-rescue', function
     ]);
 });
 
+Route::get('/maintenance/db-size', function () {
+    $total = \Illuminate\Support\Facades\DB::selectOne("SELECT pg_size_pretty(pg_database_size(current_database())) AS total_size");
+    $tables = \Illuminate\Support\Facades\DB::select("
+        SELECT relname AS table_name,
+               pg_size_pretty(pg_total_relation_size(relid)) AS total_size,
+               pg_total_relation_size(relid) AS bytes
+        FROM pg_catalog.pg_statio_user_tables
+        ORDER BY pg_total_relation_size(relid) DESC
+        LIMIT 10
+    ");
+
+    return response()->json([
+        'database_size' => $total->total_size ?? null,
+        'top_tables' => $tables,
+    ]);
+});
+
+Route::post('/maintenance/prune-old-locations', function (Request $request) {
+    $days = (int) $request->input('days', 30);
+    $vacuum = $request->boolean('vacuum', true);
+
+    \Illuminate\Support\Facades\Artisan::call('locations:prune-old', [
+        '--days' => $days,
+        '--vacuum' => $vacuum,
+    ]);
+
+    return response()->json([
+        'days' => $days,
+        'vacuum' => $vacuum,
+        'output' => \Illuminate\Support\Facades\Artisan::output(),
+    ]);
+});
+
 Route::match(['get', 'post'], '/maintenance/test-activation-nudge', function (Request $request) {
     $email = $request->input('email', 'tamarakshop@gmail.com');
     $step = $request->input('step', '6h'); // '6h', '24h', '48h', '72h'

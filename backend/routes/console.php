@@ -26,4 +26,5 @@ if (app()->environment('local')) {
     Schedule::command('subscriptions:send-trial-reminders')->daily();
     Schedule::command('subscriptions:check-expired-grace-periods')->daily();
     Schedule::command('subscriptions:expire-trials')->daily();
+    Schedule::command('locations:prune-old')->dailyAt('04:00');
 }
