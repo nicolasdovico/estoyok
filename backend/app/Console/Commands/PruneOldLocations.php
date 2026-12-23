@@ -16,14 +16,9 @@ class PruneOldLocations extends Command
         $days = (int) $this->option('days');
         $cutoff = now()->subDays($days);
 
-        $totalDeleted = 0;
-        do {
-            $deleted = DB::table('location_histories')
-                ->where('recorded_at', '<', $cutoff)
-                ->limit(5000)
-                ->delete();
-            $totalDeleted += $deleted;
-        } while ($deleted > 0);
+        $totalDeleted = DB::table('location_histories')
+            ->where('recorded_at', '<', $cutoff)
+            ->delete();
 
         $failedDeleted = DB::table('failed_jobs')
             ->where('failed_at', '<', now()->subDays(15))
@@ -33,7 +28,7 @@ class PruneOldLocations extends Command
 
         if ($this->option('vacuum')) {
             $this->info('Ejecutando VACUUM FULL location_histories...');
-            DB::statement('VACUUM FULL location_histories');
+            DB::connection()->getPdo()->exec('VACUUM FULL location_histories');
             $this->info('VACUUM FULL completado.');
         }
 
