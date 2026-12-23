@@ -47,7 +47,7 @@ class SendActivationNudges extends Command
                         ->where('email', '!=', '');
                 });
             })
-            ->with(['emergencyContacts', 'circles'])
+            ->with(['emergencyContacts', 'circles', 'devices'])
             ->get();
 
         foreach ($candidates as $user) {
@@ -68,18 +68,17 @@ class SendActivationNudges extends Command
                         $body = "Tu botón Estoy OK está listo. Tocalo para confirmar tu bienestar y activar tu escudo diario.";
                         $data = ['type' => 'activation_checkin', 'screen' => 'Panel'];
 
-                        $sent = $pushService->sendPush($user->expo_push_token, $title, $body, $data);
+                        $sent = $this->sendPushToUser($user, $pushService, $title, $body, $data);
                         $this->info("Nudge de primer check-in enviado a: {$user->email} - Resultado: " . ($sent ? 'EXITOSO' : 'FALLIDO'));
                         if ($sent) {
                             Cache::put($cacheKey, true, now()->addDays(14));
                             $user->recordNudge('activation_checkin', 'push');
                             $sentCount++;
+                            continue;
                         }
                     } else {
                         $this->info("Nudge de primer check-in ya enviado a: {$user->email} (en cache)");
                     }
-                    // Si nunca hizo check-in, priorizamos este aviso antes de pedirle contactos o premium
-                    continue;
                 }
 
                 // Nudge 2: A partir de las 12 horas si no tiene contactos de emergencia cargados
@@ -90,14 +89,14 @@ class SendActivationNudges extends Command
                         $body = "Agregá a tu contacto de confianza en Ajustes para avisarle automáticamente por WhatsApp si te pasa algo.";
                         $data = ['type' => 'activation_contact', 'screen' => 'Ajustes'];
 
-                        if ($pushService->sendPush($user->expo_push_token, $title, $body, $data)) {
+                        if ($this->sendPushToUser($user, $pushService, $title, $body, $data)) {
                             Cache::put($cacheKey, true, now()->addDays(14));
                             $user->recordNudge('activation_contact', 'push');
                             $sentCount++;
                             $this->info("Nudge de contactos de emergencia enviado a: {$user->email}");
+                            continue;
                         }
                     }
-                    continue;
                 }
 
                 // Nudge 3: A partir de las 24 horas si no es Premium y no ha usado su trial
@@ -108,14 +107,14 @@ class SendActivationNudges extends Command
                         $body = "Tenés 7 días sin cargo para activar WhatsApp automático, SOS de bolsillo y detección de choques.";
                         $data = ['type' => 'activation_trial', 'screen' => 'Premium'];
 
-                        if ($pushService->sendPush($user->expo_push_token, $title, $body, $data)) {
+                        if ($this->sendPushToUser($user, $pushService, $title, $body, $data)) {
                             Cache::put($cacheKey, true, now()->addDays(14));
                             $user->recordNudge('activation_trial', 'push');
                             $sentCount++;
                             $this->info("Nudge de oferta de Trial enviado a: {$user->email}");
+                            continue;
                         }
                     }
-                    continue;
                 }
 
                 // Nudge 3b (Reverse Trial): Si está en prueba gratuita y faltan 48 hs o menos para el vencimiento (o han pasado 120 horas)
@@ -244,5 +243,30 @@ class SendActivationNudges extends Command
         }
 
         return $sent;
+    }
+
+    /**
+     * Envía push al expo_push_token del usuario y/o a sus dispositivos activos en user_devices.
+     */
+    private function sendPushToUser(User $user, PushNotificationService $pushService, string $title, string $body, array $data): bool
+    {
+        $tokens = collect([$user->expo_push_token])
+            ->merge(
+                $user->devices
+                    ->where('is_active', true)
+                    ->pluck('push_token')
+            )
+            ->filter(fn ($t) => is_string($t) && trim($t) !== '')
+            ->unique()
+            ->values();
+
+        $anySent = false;
+        foreach ($tokens as $token) {
+            if ($pushService->sendPush($token, $title, $body, $data)) {
+                $anySent = true;
+            }
+        }
+
+        return $anySent;
     }
 }
